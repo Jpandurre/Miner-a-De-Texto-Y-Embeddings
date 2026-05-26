@@ -1,8 +1,7 @@
 # =============================================================================
-# PASO 0 - IMPORTS Y DESCARGA DE RECURSOS NLTK
+# PASO 0 - IMPORTS
 # =============================================================================
 # streamlit  : framework para construir la interfaz web interactiva.
-# nltk       : descarga el modelo de tokenizacion en espanol (punkt_tab).
 # string     : proporciona string.punctuation para eliminar signos de puntuacion.
 # re         : expresiones regulares para limpiar digitos y espacios multiples.
 # os         : rutas de archivos independientes del sistema operativo.
@@ -10,9 +9,7 @@
 # numpy      : algebra lineal para el modelo Skip-gram (matrices, productos punto).
 # pandas     : construccion de tablas para mostrar en la interfaz.
 # plotly     : graficas interactivas de frecuencias y similitud coseno.
-# word_tokenize : divide el texto en tokens respetando reglas del espanol.
 import streamlit as st
-import nltk
 import string
 import re
 import os
@@ -21,12 +18,6 @@ from collections import Counter
 import numpy as np
 import pandas as pd
 import plotly.express as px
-
-from nltk.tokenize import word_tokenize
-
-# Descarga silenciosa del tokenizador de NLTK para espanol.
-# quiet=True evita que imprima mensajes en la consola cada vez que se recarga la app.
-nltk.download("punkt_tab", quiet=True)
 
 
 # =============================================================================
@@ -60,7 +51,7 @@ def cargar_palabras_vacias(ruta):
 #   2. Eliminar puntuacion            -> quita puntos, comas, corchetes, etc.
 #   3. Eliminar digitos               -> quita numeros sueltos y referencias [4]
 #   4. Colapsar espacios multiples    -> evita tokens vacios
-#   5. Tokenizar con NLTK (espanol)   -> separa palabras respetando el idioma
+#   5. Tokenizar con .split()         -> separa por espacios en blanco
 #   6. Filtrar stopwords y tokens     -> descarta palabras sin contenido semantico
 #      de un solo caracter
 def normalizar_texto(texto, palabras_vacias=None):
@@ -69,7 +60,7 @@ def normalizar_texto(texto, palabras_vacias=None):
     texto_limpio = texto_limpio.translate(str.maketrans("", "", string.punctuation))
     texto_limpio = re.sub(r"\d+", "", texto_limpio)
     texto_limpio = re.sub(r"\s+", " ", texto_limpio).strip()
-    todos_los_tokens = word_tokenize(texto_limpio, language="spanish")
+    todos_los_tokens = texto_limpio.split()
     vacias = palabras_vacias or set()
     tokens_filtrados = [
         token for token in todos_los_tokens
@@ -141,7 +132,6 @@ def softmax(vector_logits):
 #  -1.0  = vectores opuestos
 def calcular_similitudes(pesos_entrada, indice_consulta):
     """Calcula la similitud coseno entre la palabra consultada y todo el vocabulario."""
-    # Se suma 1e-10 para evitar division por cero en palabras con norma casi nula.
     normas                = np.linalg.norm(pesos_entrada, axis=1, keepdims=True) + 1e-10
     vectores_normalizados = pesos_entrada / normas
     return vectores_normalizados @ vectores_normalizados[indice_consulta]
